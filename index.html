@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            padding: 20px;
+        }
+        
+        .calculator {
+            background-color: #22252d;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            width: 320px;
+            overflow: hidden;
+        }
+        
+        .display {
+            background-color: #22252d;
+            color: white;
+            text-align: right;
+            padding: 30px 20px;
+            font-size: 2.5rem;
+            font-weight: 300;
+            height: 120px;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-gap: 1px;
+            background-color: #292d36;
+            padding: 20px;
+            border-top-left-radius: 20px;
+            border-top-right-radius: 20px;
+        }
+        
+        button {
+            border: none;
+            outline: none;
+            cursor: pointer;
+            font-size: 1.5rem;
+            padding: 20px;
+            background-color: #2a2d37;
+            color: white;
+            transition: all 0.2s ease;
+        }
+        
+        button:active {
+            background-color: #3b404b;
+            transform: scale(0.95);
+        }
+        
+        .operator {
+            color: #e86c4f;
+        }
+        
+        .equals {
+            background-color: #e86c4f;
+            color: white;
+            border-radius: 10px;
+        }
+        
+        .equals:active {
+            background-color: #d75b3f;
+        }
+        
+        .clear, .backspace {
+            color: #26fed7;
+        }
+        
+        .number {
+            color: #ffffff;
+        }
+        
+        .zero {
+            grid-column: span 2;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">0</div>
+        <div class="buttons">
+            <button class="clear operator">C</button>
+            <button class="backspace operator">⌫</button>
+            <button class="operator">%</button>
+            <button class="operator">÷</button>
+            
+            <button class="number">7</button>
+            <button class="number">8</button>
+            <button class="number">9</button>
+            <button class="operator">×</button>
+            
+            <button class="number">4</button>
+            <button class="number">5</button>
+            <button class="number">6</button>
+            <button class="operator">-</button>
+            
+            <button class="number">1</button>
+            <button class="number">2</button>
+            <button class="number">3</button>
+            <button class="operator">+</button>
+            
+            <button class="number zero">0</button>
+            <button class="number">.</button>
+            <button class="equals">=</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const display = document.querySelector('.display');
+            const buttons = document.querySelectorAll('button');
+            let currentInput = '0';
+            let previousInput = '';
+            let operation = null;
+            let resetScreen = false;
+
+            function updateDisplay() {
+                display.textContent = currentInput;
+            }
+
+            function reset() {
+                currentInput = '0';
+                previousInput = '';
+                operation = null;
+                resetScreen = false;
+            }
+
+            function appendNumber(number) {
+                if (currentInput === '0' || resetScreen) {
+                    currentInput = number;
+                    resetScreen = false;
+                } else {
+                    currentInput += number;
+                }
+            }
+
+            function addDecimal() {
+                if (resetScreen) {
+                    currentInput = '0.';
+                    resetScreen = false;
+                    return;
+                }
+                
+                if (!currentInput.includes('.')) {
+                    currentInput += '.';
+                }
+            }
+
+            function chooseOperation(op) {
+                if (currentInput === '0') return;
+                
+                if (previousInput !== '') {
+                    compute();
+                }
+                
+                operation = op;
+                previousInput = currentInput;
+                resetScreen = true;
+            }
+
+            function compute() {
+                let computation;
+                const prev = parseFloat(previousInput);
+                const current = parseFloat(currentInput);
+                
+                if (isNaN(prev) || isNaN(current)) return;
+                
+                switch (operation) {
+                    case '+':
+                        computation = prev + current;
+                        break;
+                    case '-':
+                        computation = prev - current;
+                        break;
+                    case '×':
+                        computation = prev * current;
+                        break;
+                    case '÷':
+                        if (current === 0) {
+                            computation = 'Error';
+                        } else {
+                            computation = prev / current;
+                        }
+                        break;
+                    case '%':
+                        computation = prev % current;
+                        break;
+                    default:
+                        return;
+                }
+                
+                currentInput = computation.toString();
+                operation = null;
+                previousInput = '';
+                resetScreen = true;
+            }
+
+            buttons.forEach(button => {
+                button.addEventListener('click', () => {
+                    if (button.classList.contains('number')) {
+                        if (button.textContent === '.') {
+                            addDecimal();
+                        } else {
+                            appendNumber(button.textContent);
+                        }
+                        updateDisplay();
+                    } else if (button.classList.contains('operator')) {
+                        if (button.textContent === 'C') {
+                            reset();
+                            updateDisplay();
+                        } else if (button.textContent === '⌫') {
+                            currentInput = currentInput.slice(0, -1) || '0';
+                            updateDisplay();
+                        } else if (button.textContent === '%') {
+                            chooseOperation('%');
+                        } else {
+                            chooseOperation(button.textContent);
+                        }
+                    } else if (button.classList.contains('equals')) {
+                        compute();
+                        updateDisplay();
+                    }
+                });
+            });
+
+            updateDisplay();
+        });
+    </script>
+</body>
+</html>
